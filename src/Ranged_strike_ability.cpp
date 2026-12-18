@@ -1,0 +1,51 @@
+#include "Ranged_strike_ability.h"
+#include "Battle_context.h"
+#include "Robot.h"
+
+Ranged_strike_ability::Ranged_strike_ability() : upgrades(0) {}
+
+IAbility* Ranged_strike_ability::clone() const {
+    return new Ranged_strike_ability(*this);
+}
+
+Ability_kind Ranged_strike_ability::get_kind() const {
+    return Ability_kind::ranged_strike;
+}
+
+int Ranged_strike_ability::get_energy_cost() const {
+    return energy_cost;
+}
+
+bool Ranged_strike_ability::requires_target() const {
+    return true;
+}
+
+bool Ranged_strike_ability::can_upgrade() const {
+    return upgrades < max_upgrades;
+}
+
+void Ranged_strike_ability::upgrade() {
+    if (can_upgrade()) {
+        ++upgrades;
+    }
+}
+
+Ability_result Ranged_strike_ability::apply(Robot& user, Battle_context& context, const std::optional<Coordinates>& target) {
+    if (!target.has_value()) {
+        return Ability_result::invalid_target;
+    }
+    if (user.get_position().chebyshev_distance(*target) > range) {
+        return Ability_result::invalid_target;
+    }
+
+    Robot* victim = context.get_robot_at(*target);
+    if (victim == nullptr || victim == &user) {
+        return Ability_result::invalid_target;
+    }
+
+    user.deal_damage_to(*victim, base_damage + upgrades * damage_per_upgrade);
+    if (victim->is_alive()) {
+        victim->add_status(Status_kind::burning, burning_turns);
+    }
+    return Ability_result::success;
+}
