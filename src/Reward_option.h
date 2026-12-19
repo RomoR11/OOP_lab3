@@ -1,5 +1,5 @@
 #pragma once
-#include "Ability_kind.h"
+#include "IAbility.h"
 
 enum class Reward_type {
     learn,
@@ -8,5 +8,5 @@ enum class Reward_type {
 
 struct Reward_option {
     Reward_type type;
-    Ability_kind kind;
+    const IAbility* ability;
 };

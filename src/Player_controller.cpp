@@ -14,7 +14,8 @@ bool Player_controller::use_ability(Robot& player) {
         return false;
     }
 
-    renderer.show_ability_menu("Your abilities:", abilities);
+    std::vector<const IAbility*> listed(abilities.begin(), abilities.end());
+    renderer.show_ability_menu("Your abilities:", listed);
     std::optional<int> choice = command_input.read_menu_choice(static_cast<int>(abilities.size()));
     if (!choice.has_value()) {
         renderer.show_invalid_input();
@@ -31,7 +32,7 @@ bool Player_controller::use_ability(Robot& player) {
         }
     }
 
-    Ability_result result = ability_executor.execute(player, ability->get_kind(), target);
+    Ability_result result = ability_executor.execute(player, *ability, target);
     renderer.show_ability_result(*ability, result);
     return false;
 }
@@ -50,9 +51,9 @@ bool Player_controller::use_item(Robot& player) {
         return false;
     }
 
-    Item_kind kind = inventory.get_all()[*choice - 1]->get_kind();
+    std::string name = inventory.get_all()[*choice - 1]->get_name();
     inventory.use(*choice - 1, player);
-    renderer.show_item_used(kind);
+    renderer.show_item_used(name);
     return false;
 }
 

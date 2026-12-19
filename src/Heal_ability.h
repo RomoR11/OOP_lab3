@@ -1,5 +1,6 @@
 #pragma once
 #include "IAbility.h"
+#include "IStatus.h"
 
 class Heal_ability : public IAbility {
 private:
@@ -8,13 +9,15 @@ private:
     static constexpr int heal_per_upgrade = 10;
     static constexpr int max_upgrades = 3;
 
+    const IStatus& shield_status;
     int upgrades;
 
 public:
-    Heal_ability();
+    explicit Heal_ability(const IStatus& shield_status);
 
     IAbility* clone() const override;
-    Ability_kind get_kind() const override;
+    std::string get_name() const override;
+    std::string get_upgrade_hint() const override;
     int get_energy_cost() const override;
     bool requires_target() const override;
     bool can_upgrade() const override;

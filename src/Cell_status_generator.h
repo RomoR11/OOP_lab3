@@ -1,6 +1,6 @@
 #pragma once
+#include "Cell_status.h"
 #include "Random_generator.h"
-#include "Status_kind.h"
 #include <vector>
 
 class Cell_status_generator {
@@ -9,10 +9,10 @@ private:
     static constexpr int one_status_percent = 22;
 
     Random_generator& random_generator;
-    std::vector<Status_kind> available_kinds;
+    std::vector<Cell_status> available_statuses;
 
 public:
-    explicit Cell_status_generator(Random_generator& random_generator);
+    Cell_status_generator(Random_generator& random_generator, std::vector<Cell_status> available_statuses);
 
-    std::vector<Status_kind> generate();
+    std::vector<Cell_status> generate();
 };

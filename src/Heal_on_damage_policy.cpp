@@ -1,7 +1,9 @@
 #include "Heal_on_damage_policy.h"
 
-Ability_kind Heal_on_damage_policy::get_kind() const {
-    return Ability_kind::heal;
+Heal_on_damage_policy::Heal_on_damage_policy(const IAbility& ability) : ability(ability) {}
+
+const IAbility& Heal_on_damage_policy::get_ability() const {
+    return ability;
 }
 
 bool Heal_on_damage_policy::wants_to_use(const Robot& user, const Robot&, const Battle_context&) const {

@@ -3,14 +3,19 @@
 #include "Robot.h"
 #include <vector>
 
-Area_strike_ability::Area_strike_ability() : radius(base_radius) {}
+Area_strike_ability::Area_strike_ability(const IStatus& overload_status)
+    : overload_status(overload_status), radius(base_radius) {}
 
 IAbility* Area_strike_ability::clone() const {
     return new Area_strike_ability(*this);
 }
 
-Ability_kind Area_strike_ability::get_kind() const {
-    return Ability_kind::area_strike;
+std::string Area_strike_ability::get_name() const {
+    return "Area strike";
+}
+
+std::string Area_strike_ability::get_upgrade_hint() const {
+    return "bigger radius";
 }
 
 int Area_strike_ability::get_energy_cost() const {
@@ -45,7 +50,7 @@ Ability_result Area_strike_ability::apply(Robot& user, Battle_context& context, 
     for (Robot* victim : victims) {
         user.deal_damage_to(*victim, damage);
         if (victim->is_alive()) {
-            victim->add_status(Status_kind::overload, overload_amount);
+            victim->add_status(overload_status, overload_amount);
         }
     }
     return Ability_result::success;

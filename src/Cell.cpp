@@ -1,5 +1,4 @@
 #include "Cell.h"
-#include <algorithm>
 
 Cell::Cell(int passability_level) : passability_level(passability_level) {}
 
@@ -11,26 +10,28 @@ bool Cell::is_passable() const {
     return passability_level > 0;
 }
 
-bool Cell::add_status_kind(Status_kind kind) {
-    if (!is_passable() || status_kinds.size() >= max_statuses) {
+bool Cell::add_status(const Cell_status& status) {
+    if (!is_passable() || statuses.size() >= max_statuses) {
         return false;
     }
-    if (std::find(status_kinds.begin(), status_kinds.end(), kind) != status_kinds.end()) {
-        return false;
+    for (const Cell_status& existing : statuses) {
+        if (existing.status == status.status) {
+            return false;
+        }
     }
-    status_kinds.push_back(kind);
+    statuses.push_back(status);
     return true;
 }
 
-bool Cell::remove_random_status_kind(Random_generator& random_generator) {
-    if (status_kinds.empty()) {
+bool Cell::remove_random_status(Random_generator& random_generator) {
+    if (statuses.empty()) {
         return false;
     }
-    int index = random_generator.get_int(0, static_cast<int>(status_kinds.size()) - 1);
-    status_kinds.erase(status_kinds.begin() + index);
+    int index = random_generator.get_int(0, static_cast<int>(statuses.size()) - 1);
+    statuses.erase(statuses.begin() + index);
     return true;
 }
 
-const std::vector<Status_kind>& Cell::get_status_kinds() const {
-    return status_kinds;
+const std::vector<Cell_status>& Cell::get_statuses() const {
+    return statuses;
 }

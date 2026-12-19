@@ -9,9 +9,10 @@ int sign(int value) {
 }
 
 Enemy_controller::Enemy_controller(Robot_roster& roster, Robot_mover& mover, Ability_executor& ability_executor,
-                                   Battle_context& context, Random_generator& random_generator)
+                                   Battle_context& context, Random_generator& random_generator,
+                                   std::vector<const IEnemy_ability_policy*> policies)
     : roster(roster), mover(mover), ability_executor(ability_executor), context(context),
-      random_generator(random_generator), policies{&heal_policy, &teleport_policy} {}
+      random_generator(random_generator), policies(std::move(policies)) {}
 
 std::vector<Coordinates> Enemy_controller::build_candidates(const Coordinates& from, const Coordinates& player_pos) {
     int dx = player_pos.x - from.x;
@@ -47,12 +48,12 @@ bool Enemy_controller::is_occupied_by_enemy(const Coordinates& cell) const {
 
 void Enemy_controller::use_abilities(Robot& enemy, const Robot& player) {
     for (const IEnemy_ability_policy* policy : policies) {
-        if (enemy.get_ability_book().find(policy->get_kind()) == nullptr) {
+        if (enemy.get_ability_book().find(policy->get_ability()) == nullptr) {
             continue;
         }
         while (policy->wants_to_use(enemy, player, context)) {
             std::optional<Coordinates> target = policy->choose_target(enemy, player, context);
-            if (ability_executor.execute(enemy, policy->get_kind(), target) != Ability_result::success) {
+            if (ability_executor.execute(enemy, policy->get_ability(), target) != Ability_result::success) {
                 break;
             }
         }

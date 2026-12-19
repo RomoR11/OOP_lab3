@@ -1,12 +1,10 @@
 #include "Cell_status_generator.h"
 #include <algorithm>
 
-Cell_status_generator::Cell_status_generator(Random_generator& random_generator)
-    : random_generator(random_generator),
-      available_kinds{Status_kind::slow, Status_kind::overload, Status_kind::burning,
-                      Status_kind::shield, Status_kind::item_pickup} {}
+Cell_status_generator::Cell_status_generator(Random_generator& random_generator, std::vector<Cell_status> available_statuses)
+    : random_generator(random_generator), available_statuses(std::move(available_statuses)) {}
 
-std::vector<Status_kind> Cell_status_generator::generate() {
+std::vector<Cell_status> Cell_status_generator::generate() {
     int roll = random_generator.get_int(1, 100);
 
     std::size_t count = 2;
@@ -16,9 +14,8 @@ std::vector<Status_kind> Cell_status_generator::generate() {
         count = 1;
     }
 
-    std::vector<Status_kind> pool = available_kinds;
+    std::vector<Cell_status> pool = available_statuses;
     std::shuffle(pool.begin(), pool.end(), random_generator.get_engine());
     pool.resize(std::min(count, pool.size()));
     return pool;
 }
-

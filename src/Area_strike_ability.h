@@ -1,5 +1,6 @@
 #pragma once
 #include "IAbility.h"
+#include "IStatus.h"
 
 class Area_strike_ability : public IAbility {
 private:
@@ -9,13 +10,15 @@ private:
     static constexpr int damage = 10;
     static constexpr int overload_amount = 1;
 
+    const IStatus& overload_status;
     int radius;
 
 public:
-    Area_strike_ability();
+    explicit Area_strike_ability(const IStatus& overload_status);
 
     IAbility* clone() const override;
-    Ability_kind get_kind() const override;
+    std::string get_name() const override;
+    std::string get_upgrade_hint() const override;
     int get_energy_cost() const override;
     bool requires_target() const override;
     bool can_upgrade() const override;

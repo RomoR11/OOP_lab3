@@ -1,4 +1,5 @@
 #include "Ability_book.h"
+#include <typeinfo>
 
 Ability_book::~Ability_book() {
     for (IAbility* ability : abilities) {
@@ -7,7 +8,7 @@ Ability_book::~Ability_book() {
 }
 
 bool Ability_book::learn(const IAbility& prototype) {
-    if (find(prototype.get_kind()) != nullptr) {
+    if (find(prototype) != nullptr) {
         return false;
     }
     IAbility* copy = prototype.clone();
@@ -20,9 +21,9 @@ bool Ability_book::learn(const IAbility& prototype) {
     return true;
 }
 
-IAbility* Ability_book::find(Ability_kind kind) const {
+IAbility* Ability_book::find(const IAbility& prototype) const {
     for (IAbility* ability : abilities) {
-        if (ability->get_kind() == kind) {
+        if (typeid(*ability) == typeid(prototype)) {
             return ability;
         }
     }

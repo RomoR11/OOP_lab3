@@ -47,8 +47,8 @@ void Game_field::place_statuses(Cell_status_generator& status_generator) {
             if (!cell.is_passable()) {
                 continue;
             }
-            for (Status_kind kind : status_generator.generate()) {
-                cell.add_status_kind(kind);
+            for (const Cell_status& status : status_generator.generate()) {
+                cell.add_status(status);
             }
         }
     }
@@ -72,7 +72,7 @@ bool Game_field::is_apply_status(const Coordinates& coords) const {
     if (!is_valid_coordinates(coords)) {
         return false;
     }
-    return !grid[coords.y][coords.x].get_status_kinds().empty();
+    return !grid[coords.y][coords.x].get_statuses().empty();
 }
 
 int Game_field::get_passability_level(const Coordinates& coords) const {

@@ -1,5 +1,4 @@
 #pragma once
-#include "Ability_kind.h"
 #include "Ability_result.h"
 #include "Classic_mode.h"
 #include "Colorblind_mode.h"
@@ -9,7 +8,6 @@
 #include "IAbility.h"
 #include "IDisplay_mode.h"
 #include "Inventory.h"
-#include "Item_kind.h"
 #include "Plain_mode.h"
 #include "Reward_option.h"
 #include "Robot.h"
@@ -48,7 +46,7 @@ public:
     void show_enemy_destroyed(int xp_gained) const;
     void show_outcome(Game_outcome outcome) const;
 
-    void show_ability_menu(const std::string& title, const std::vector<IAbility*>& abilities) const;
+    void show_ability_menu(const std::string& title, const std::vector<const IAbility*>& abilities) const;
     void show_item_menu(const Inventory& inventory) const;
     void show_reward_menu(const std::vector<Reward_option>& options) const;
     void show_reward_applied(const Reward_option& option) const;
@@ -56,5 +54,5 @@ public:
     void show_no_abilities() const;
     void show_no_items() const;
     void show_ability_result(const IAbility& ability, Ability_result result) const;
-    void show_item_used(Item_kind kind) const;
+    void show_item_used(const std::string& name) const;
 };

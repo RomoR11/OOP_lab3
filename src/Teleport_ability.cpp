@@ -8,8 +8,12 @@ IAbility* Teleport_ability::clone() const {
     return new Teleport_ability(*this);
 }
 
-Ability_kind Teleport_ability::get_kind() const {
-    return Ability_kind::teleport;
+std::string Teleport_ability::get_name() const {
+    return "Teleport";
+}
+
+std::string Teleport_ability::get_upgrade_hint() const {
+    return "lower energy cost";
 }
 
 int Teleport_ability::get_energy_cost() const {
@@ -41,6 +45,7 @@ Ability_result Teleport_ability::apply(Robot& user, Battle_context& context, con
     if (!context.is_cell_free(*target)) {
         return Ability_result::invalid_target;
     }
+
     user.teleport_to(*target);
     context.enter_cell(user);
     return Ability_result::success;

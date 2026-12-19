@@ -2,8 +2,8 @@
 
 Ability_executor::Ability_executor(Battle_context& context) : context(context) {}
 
-Ability_result Ability_executor::execute(Robot& user, Ability_kind kind, const std::optional<Coordinates>& target) {
-    IAbility* ability = user.get_ability_book().find(kind);
+Ability_result Ability_executor::execute(Robot& user, const IAbility& requested, const std::optional<Coordinates>& target) {
+    IAbility* ability = user.get_ability_book().find(requested);
     if (ability == nullptr) {
         return Ability_result::not_learned;
     }

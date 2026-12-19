@@ -1,6 +1,6 @@
 #pragma once
 #include "IItem.h"
-#include "Item_kind.h"
+#include "IStatus.h"
 #include "Random_generator.h"
 #include <vector>
 
@@ -12,11 +12,10 @@ private:
     void clear();
 
 public:
-    Item_factory();
+    explicit Item_factory(const IStatus& attack_boost_status);
     ~Item_factory();
     Item_factory(const Item_factory&) = delete;
     Item_factory& operator=(const Item_factory&) = delete;
 
-    IItem* create(Item_kind kind) const;
     IItem* create_random(Random_generator& random_generator) const;
 };

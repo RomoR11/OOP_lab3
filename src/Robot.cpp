@@ -1,11 +1,11 @@
 #include "Robot.h"
 #include <algorithm>
 
-Robot::Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role, const Status_registry& status_registry)
+Robot::Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role)
     : current_health(max_health), max_health(max_health), attack_power(attack_power),
       current_energy(max_energy), max_energy(max_energy), current_xp(0),
       xp_to_next_rank(xp_to_next_rank), rank(1), speed(speed), max_speed(speed),
-      position(start_pos), role(role), statuses(status_registry), inventory(inventory_capacity), pending_rewards(0) {}
+      position(start_pos), role(role), inventory(inventory_capacity), pending_rewards(0) {}
 
 void Robot::clamp_health() {
     if (current_health < 0) current_health = 0;
@@ -138,8 +138,8 @@ void Robot::interact_with(Robot& other) {
     speed = 0;
 }
 
-void Robot::add_status(Status_kind kind, int amount) {
-    statuses.apply(kind, amount, *this);
+void Robot::add_status(const IStatus& status, int amount) {
+    statuses.apply(status, amount, *this);
 }
 
 bool Robot::consume_ability_block() {

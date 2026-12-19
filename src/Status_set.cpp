@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstddef>
 
-Status_set::Status_set(const Status_registry& registry) : registry(registry), loop_depth(0) {}
+Status_set::Status_set() : loop_depth(0) {}
 
 void Status_set::remove_expired() {
     if (loop_depth > 0) {
@@ -14,12 +14,11 @@ void Status_set::remove_expired() {
         entries.end());
 }
 
-void Status_set::apply(Status_kind kind, int amount, Robot& robot) {
-    Status_blueprint blueprint = registry.get(kind);
-    Status_entry incoming{kind, amount, blueprint.action};
+void Status_set::apply(const IStatus& status, int amount, Robot& robot) {
+    Status_entry incoming{&status, amount};
 
     Status_event applied{Status_event_type::applied, robot, 0, false};
-    incoming.action->act(applied, incoming.amount);
+    status.act(applied, incoming.amount);
     if (incoming.amount <= 0) {
         return;
     }
@@ -27,10 +26,10 @@ void Status_set::apply(Status_kind kind, int amount, Robot& robot) {
     remove_expired();
 
     for (Status_entry& entry : entries) {
-        if (entry.kind == kind) {
+        if (entry.status == &status) {
             entry.amount += incoming.amount;
             Status_event merged{Status_event_type::merge, robot, incoming.amount, false};
-            entry.action->act(merged, entry.amount);
+            entry.status->act(merged, entry.amount);
             return;
         }
     }
@@ -40,7 +39,9 @@ void Status_set::apply(Status_kind kind, int amount, Robot& robot) {
 void Status_set::dispatch(Status_event& event) {
     ++loop_depth;
     for (std::size_t i = 0; i < entries.size(); ++i) {
-        entries[i].action->act(event, entries[i].amount);
+        if (entries[i].amount > 0) {
+            entries[i].status->act(event, entries[i].amount);
+        }
     }
     --loop_depth;
     remove_expired();

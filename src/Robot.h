@@ -1,9 +1,8 @@
 #pragma once
 #include "Ability_book.h"
 #include "Coordinates.h"
+#include "IStatus.h"
 #include "Inventory.h"
-#include "Status_kind.h"
-#include "Status_registry.h"
 #include "Status_set.h"
 
 enum class Robot_role {
@@ -40,7 +39,7 @@ public:
     static constexpr int kill_xp_reward = 50;
     static constexpr int kill_heal_reward = 10;
 
-    Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role, const Status_registry& status_registry);
+    Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role);
 
     int get_current_health() const;
     int get_max_health() const;
@@ -74,7 +73,7 @@ public:
     void teleport_to(const Coordinates& new_pos);
     void end_turn();
 
-    void add_status(Status_kind kind, int amount);
+    void add_status(const IStatus& status, int amount);
     bool consume_ability_block();
 
     void deal_damage_to(Robot& target);

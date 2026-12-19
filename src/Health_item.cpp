@@ -5,8 +5,8 @@ IItem* Health_item::clone() const {
     return new Health_item(*this);
 }
 
-Item_kind Health_item::get_kind() const {
-    return Item_kind::health;
+std::string Health_item::get_name() const {
+    return "Health potion";
 }
 
 void Health_item::use(Robot& robot) {
