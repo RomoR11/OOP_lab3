@@ -1,11 +1,11 @@
 #include "Robot.h"
 #include <algorithm>
 
-Robot::Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role, const Status_registry& status_registry)
+Robot::Robot(int max_health, int attack_power, int max_energy, int xp_to_next_rank, int speed, int inventory_capacity, Coordinates start_pos, Robot_role role)
     : current_health(max_health), max_health(max_health), attack_power(attack_power),
       current_energy(max_energy), max_energy(max_energy), current_xp(0),
       xp_to_next_rank(xp_to_next_rank), rank(1), speed(speed), max_speed(speed),
-      position(start_pos), role(role), statuses(status_registry), inventory(inventory_capacity), pending_rewards(0) {}
+      position(start_pos), role(role), inventory(inventory_capacity), pending_rewards(0), abilities_used(0) {}
 
 void Robot::clamp_health() {
     if (current_health < 0) current_health = 0;
@@ -35,6 +35,32 @@ Coordinates Robot::get_position() const { return position; }
 Robot_role Robot::get_role() const { return role; }
 bool Robot::is_alive() const { return current_health > 0; }
 int Robot::get_pending_rewards() const { return pending_rewards; }
+int Robot::get_base_attack() const { return attack_power; }
+int Robot::get_abilities_used() const { return abilities_used; }
+
+Robot_state Robot::get_state() const {
+    return Robot_state{current_health, max_health, attack_power, current_energy, max_energy, current_xp,
+                       xp_to_next_rank, rank, speed, max_speed, pending_rewards, abilities_used, position};
+}
+
+void Robot::set_state(const Robot_state& state) {
+    current_health = state.current_health;
+    max_health = state.max_health;
+    attack_power = state.attack_power;
+    current_energy = state.current_energy;
+    max_energy = state.max_energy;
+    current_xp = state.current_xp;
+    xp_to_next_rank = state.xp_to_next_rank;
+    rank = state.rank;
+    speed = state.speed;
+    max_speed = state.max_speed;
+    pending_rewards = state.pending_rewards;
+    abilities_used = state.abilities_used;
+    position = state.position;
+}
+
+Status_set& Robot::get_status_set() { return statuses; }
+const Status_set& Robot::get_status_set() const { return statuses; }
 
 Inventory& Robot::get_inventory() { return inventory; }
 const Inventory& Robot::get_inventory() const { return inventory; }
@@ -79,17 +105,41 @@ void Robot::gain_xp(int amount) {
 
     while (current_xp >= xp_to_next_rank) {
         current_xp -= xp_to_next_rank;
-        rank++;
+        rank_up();
         if (role == Robot_role::player) {
             ++pending_rewards;
         }
-        max_health += 10;
-        current_health = max_health;
-        max_energy += 10;
-        attack_power += 5;
-        max_speed += 1;
-        xp_to_next_rank = static_cast<int>(xp_to_next_rank * 1.5);
-        speed = max_speed;
+    }
+}
+
+void Robot::rank_up() {
+    rank++;
+    max_health += 10;
+    current_health = max_health;
+    max_energy += 10;
+    attack_power += 5;
+    max_speed += 1;
+    xp_to_next_rank = static_cast<int>(xp_to_next_rank * 1.5);
+    speed = max_speed;
+}
+
+void Robot::promote_to_rank(int target_rank) {
+    while (rank < target_rank) {
+        rank_up();
+    }
+}
+
+void Robot::note_ability_used() {
+    ++abilities_used;
+}
+
+void Robot::prepare_for_next_level(const Coordinates& start, bool clear_statuses) {
+    position = start;
+    current_energy = max_energy;
+    speed = max_speed;
+    abilities_used = 0;
+    if (clear_statuses) {
+        statuses.clear();
     }
 }
 
@@ -114,6 +164,7 @@ void Robot::end_turn() {
     statuses.dispatch(event);
     restore_speed();
     restore_energy(energy_regen_per_turn);
+    abilities_used = 0;
 }
 
 void Robot::deal_damage_to(Robot& target) {
@@ -138,8 +189,8 @@ void Robot::interact_with(Robot& other) {
     speed = 0;
 }
 
-void Robot::add_status(Status_kind kind, int amount) {
-    statuses.apply(kind, amount, *this);
+void Robot::add_status(const IStatus& status, int amount) {
+    statuses.apply(status, amount, *this);
 }
 
 bool Robot::consume_ability_block() {

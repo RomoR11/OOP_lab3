@@ -1,0 +1,11 @@
+move_up=w
+move_down=s
+move_left=a
+move_right=d
+use_ability=e
+use_item=i
+switch_mode=m
+end_turn=x
+save=p
+load=l
+menu=q

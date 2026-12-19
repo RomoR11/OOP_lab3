@@ -1,5 +1,4 @@
 #pragma once
-#include "Status_kind.h"
 
 class Robot;
 
@@ -19,4 +18,3 @@ struct Status_event {
     int value;
     bool blocked;
 };
-

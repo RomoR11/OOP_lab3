@@ -1,9 +1,8 @@
 #pragma once
-#include <vector>
-#include <stdexcept>
-#include "Coordinates.h"
 #include "Cell.h"
-#include "Cell_status_generator.h"
+#include "Coordinates.h"
+#include <stdexcept>
+#include <vector>
 
 class Game_field {
 private:
@@ -11,13 +10,13 @@ private:
     int height;
     std::vector<std::vector<Cell>> grid;
 
-    bool is_interior(const Coordinates& coords) const;
-    void place_interior_cell(const Coordinates& coords, int passability_level);
-    void place_cells();
-    void place_statuses(Cell_status_generator& status_generator);
-
 public:
-    Game_field(int width, int height, Cell_status_generator& status_generator);
+    static constexpr int min_size = 5;
+    static constexpr int max_size = 50;
+
+    Game_field();
+
+    void load(int new_width, int new_height, const std::vector<int>& passability);
 
     int get_width() const;
     int get_height() const;

@@ -1,13 +1,13 @@
-#include "Game.h"
+#include "Game_launcher.h"
+#include <exception>
 #include <iostream>
 
 int main() {
     try {
-        Game game_instance;
-        game_instance.run();
-    } catch (const std::exception& e) {
-        std::cerr << "Critical error: " << e.what() << "\n";
+        Game_launcher launcher;
+        return launcher.run();
+    } catch (const std::exception& problem) {
+        std::cerr << "Critical error: " << problem.what() << std::endl;
         return 1;
     }
-    return 0;
 }

@@ -5,8 +5,8 @@ IItem* Energy_item::clone() const {
     return new Energy_item(*this);
 }
 
-Item_kind Energy_item::get_kind() const {
-    return Item_kind::energy;
+std::string Energy_item::get_name() const {
+    return "Energy cell";
 }
 
 void Energy_item::use(Robot& robot) {

@@ -7,6 +7,6 @@ private:
 
 public:
     IItem* clone() const override;
-    Item_kind get_kind() const override;
+    std::string get_name() const override;
     void use(Robot& robot) override;
 };

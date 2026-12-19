@@ -2,7 +2,7 @@
 #include "Robot.h"
 
 void Burning_status::act(Status_event& event, int& amount) const {
-    if (event.type != Status_event_type::turn_end || amount <= 0) {
+    if (event.type != Status_event_type::turn_end) {
         return;
     }
     --amount;

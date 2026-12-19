@@ -1,5 +1,4 @@
 #pragma once
-#include "Ability_kind.h"
 #include "IAbility.h"
 #include <vector>
 
@@ -14,6 +13,6 @@ public:
     Ability_book& operator=(const Ability_book&) = delete;
 
     bool learn(const IAbility& prototype);
-    IAbility* find(Ability_kind kind) const;
+    IAbility* find(const IAbility& prototype) const;
     const std::vector<IAbility*>& get_all() const;
 };

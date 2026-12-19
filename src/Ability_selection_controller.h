@@ -1,19 +1,23 @@
 #pragma once
-#include "Ability_factory.h"
-#include "Command_input.h"
-#include "Game_renderer.h"
+#include "Game_rules.h"
+#include "IAbility.h"
+#include "ICommand_source.h"
+#include "IGame_view.h"
 #include "Robot.h"
+#include <vector>
 
 class Ability_selection_controller {
 private:
-    const Ability_factory& ability_factory;
-    Command_input& command_input;
-    Game_renderer& renderer;
+    const std::vector<const IAbility*>& abilities;
+    ICommand_source& command_input;
+    IGame_view& renderer;
+    const Game_rules& rules;
 
     int read_choice(int option_count);
 
 public:
-    Ability_selection_controller(const Ability_factory& ability_factory, Command_input& command_input, Game_renderer& renderer);
+    Ability_selection_controller(const std::vector<const IAbility*>& abilities, ICommand_source& command_input,
+                                 IGame_view& renderer, const Game_rules& rules);
 
     void choose_initial_ability(Robot& player);
     void run_reward_menu(Robot& player);

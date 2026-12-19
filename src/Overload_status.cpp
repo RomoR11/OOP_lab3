@@ -2,7 +2,7 @@
 #include <algorithm>
 
 void Overload_status::act(Status_event& event, int& amount) const {
-    if (event.type == Status_event_type::ability && amount > 0) {
+    if (event.type == Status_event_type::ability) {
         event.blocked = true;
         amount = 0;
     } else if (event.type == Status_event_type::merge) {

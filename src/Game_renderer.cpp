@@ -29,48 +29,9 @@ std::string paint(Color color, const std::string& text) {
     return "\033[" + std::to_string(ansi_code(color)) + "m" + text + "\033[0m";
 }
 
-std::string ability_name(Ability_kind kind) {
-    switch (kind) {
-        case Ability_kind::area_strike: return "Area strike";
-        case Ability_kind::ranged_strike: return "Ranged strike";
-        case Ability_kind::heal: return "Heal";
-        case Ability_kind::teleport: return "Teleport";
-    }
-    return "Unknown ability";
 }
 
-std::string ability_upgrade_hint(Ability_kind kind) {
-    switch (kind) {
-        case Ability_kind::area_strike: return "bigger radius";
-        case Ability_kind::ranged_strike: return "more damage";
-        case Ability_kind::heal: return "more healing";
-        case Ability_kind::teleport: return "lower energy cost";
-    }
-    return "";
-}
-
-std::string item_name(Item_kind kind) {
-    switch (kind) {
-        case Item_kind::health: return "Health potion";
-        case Item_kind::energy: return "Energy cell";
-        case Item_kind::attack_boost: return "Attack boost";
-    }
-    return "Unknown item";
-}
-
-}
-
-Game_renderer::Game_renderer()
-    : modes{&plain_mode, &classic_mode, &contrast_mode, &colorblind_mode}, current_mode(0) {}
-
-void Game_renderer::switch_mode() {
-    current_mode = (current_mode + 1) % mode_count;
-    std::cout << "Display mode: " << modes[current_mode]->get_name() << "\n";
-}
-
-void Game_renderer::render(const Game_field& field, const Robot_roster& roster) const {
-    const IDisplay_mode& mode = *modes[current_mode];
-
+void Game_renderer::draw_field(const Game_field& field, const Robot_roster& roster, const Display_mode_style& style) const {
     std::cout << "\n--- Game Field ---\n";
     std::cout << "  ";
     for (int x = 0; x < field.get_width(); ++x) {
@@ -84,15 +45,20 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
             Coordinates current_pos{x, y};
             const Robot* robot_here = roster.find_at(current_pos);
 
+            Symbol_style cell_style;
             if (robot_here != nullptr) {
-                Robot_role role = robot_here->get_role();
-                std::cout << paint(mode.get_robot_color(role), role == Robot_role::player ? "P" : "E") << " ";
+                cell_style = style.entities[static_cast<std::size_t>(robot_here->get_role() == Robot_role::player ? Entity_kind::player : Entity_kind::enemy)];
             } else {
                 int passability = field.get_passability_level(current_pos);
-                bool apply_status = field.is_apply_status(current_pos);
-                const char* symbol = passability == 0 ? "#" : (passability == 1 ? "." : "~");
-                std::cout << paint(mode.get_cell_color(passability, apply_status), symbol) << " ";
+                Entity_kind kind = passability == 0 ? Entity_kind::wall : (passability == 1 ? Entity_kind::floor : Entity_kind::rough);
+                cell_style = style.entities[static_cast<std::size_t>(kind)];
+                const Cell* cell = field.find_cell(current_pos);
+                if (passability > 0 && cell != nullptr && !cell->get_statuses().empty()
+                    && style.status_cell_color != Color::default_color) {
+                    cell_style.color = style.status_cell_color;
+                }
             }
+            std::cout << paint(cell_style.color, std::string(1, cell_style.symbol)) << " ";
         }
         std::cout << "\n";
     }
@@ -110,7 +76,7 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
             std::cout << "none";
         }
         for (std::size_t i = 0; i < abilities.size(); ++i) {
-            std::cout << (i > 0 ? ", " : "") << ability_name(abilities[i]->get_kind())
+            std::cout << (i > 0 ? ", " : "") << abilities[i]->get_name()
                       << " (" << abilities[i]->get_energy_cost() << ")";
         }
         std::cout << "\n";
@@ -121,7 +87,7 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
             std::cout << "none";
         }
         for (int i = 0; i < inventory.get_count(); ++i) {
-            std::cout << (i > 0 ? ", " : "") << item_name(inventory.get_all()[i]->get_kind());
+            std::cout << (i > 0 ? ", " : "") << inventory.get_all()[i]->get_name();
         }
         std::cout << "\n";
     }
@@ -137,8 +103,15 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
     std::cout << "----------------\n";
 }
 
-void Game_renderer::show_game_start() const {
-    std::cout << "Starting Game...\n";
+void Game_renderer::show_text(const std::string& text) const {
+    std::cout << text << "\n";
+}
+
+void Game_renderer::show_menu(const std::string& title, const std::vector<std::string>& options) const {
+    std::cout << "\n" << title << "\n";
+    for (std::size_t i = 0; i < options.size(); ++i) {
+        std::cout << "  " << i + 1 << ") " << options[i] << "\n";
+    }
 }
 
 void Game_renderer::show_invalid_input() const {
@@ -182,10 +155,10 @@ void Game_renderer::show_outcome(Game_outcome outcome) const {
     }
 }
 
-void Game_renderer::show_ability_menu(const std::string& title, const std::vector<IAbility*>& abilities) const {
+void Game_renderer::show_ability_menu(const std::string& title, const std::vector<const IAbility*>& abilities) const {
     std::cout << title << "\n";
     for (std::size_t i = 0; i < abilities.size(); ++i) {
-        std::cout << "  " << i + 1 << ") " << ability_name(abilities[i]->get_kind())
+        std::cout << "  " << i + 1 << ") " << abilities[i]->get_name()
                   << " | cost " << abilities[i]->get_energy_cost()
                   << (abilities[i]->requires_target() ? " | needs target" : "") << "\n";
     }
@@ -194,7 +167,7 @@ void Game_renderer::show_ability_menu(const std::string& title, const std::vecto
 void Game_renderer::show_item_menu(const Inventory& inventory) const {
     std::cout << "Your items:\n";
     for (int i = 0; i < inventory.get_count(); ++i) {
-        std::cout << "  " << i + 1 << ") " << item_name(inventory.get_all()[i]->get_kind()) << "\n";
+        std::cout << "  " << i + 1 << ") " << inventory.get_all()[i]->get_name() << "\n";
     }
 }
 
@@ -203,9 +176,9 @@ void Game_renderer::show_reward_menu(const std::vector<Reward_option>& options) 
     for (std::size_t i = 0; i < options.size(); ++i) {
         std::cout << "  " << i + 1 << ") ";
         if (options[i].type == Reward_type::learn) {
-            std::cout << "Learn " << ability_name(options[i].kind);
+            std::cout << "Learn " << options[i].ability->get_name();
         } else {
-            std::cout << "Upgrade " << ability_name(options[i].kind) << " (" << ability_upgrade_hint(options[i].kind) << ")";
+            std::cout << "Upgrade " << options[i].ability->get_name() << " (" << options[i].ability->get_upgrade_hint() << ")";
         }
         std::cout << "\n";
     }
@@ -213,9 +186,9 @@ void Game_renderer::show_reward_menu(const std::vector<Reward_option>& options) 
 
 void Game_renderer::show_reward_applied(const Reward_option& option) const {
     if (option.type == Reward_type::learn) {
-        std::cout << "You learned " << ability_name(option.kind) << ".\n";
+        std::cout << "You learned " << option.ability->get_name() << ".\n";
     } else {
-        std::cout << ability_name(option.kind) << " upgraded.\n";
+        std::cout << option.ability->get_name() << " upgraded.\n";
     }
 }
 
@@ -232,7 +205,7 @@ void Game_renderer::show_no_items() const {
 }
 
 void Game_renderer::show_ability_result(const IAbility& ability, Ability_result result) const {
-    std::string name = ability_name(ability.get_kind());
+    std::string name = ability.get_name();
     switch (result) {
         case Ability_result::success:
             std::cout << name << " used. Energy spent: " << ability.get_energy_cost() << ".\n";
@@ -249,9 +222,12 @@ void Game_renderer::show_ability_result(const IAbility& ability, Ability_result 
         case Ability_result::invalid_target:
             std::cout << "Invalid target for " << name << ".\n";
             return;
+        case Ability_result::turn_limit:
+            std::cout << "Only one ability can be used per turn! " << name << " was not used.\n";
+            return;
     }
 }
 
-void Game_renderer::show_item_used(Item_kind kind) const {
-    std::cout << "Item used: " << item_name(kind) << ".\n";
+void Game_renderer::show_item_used(const std::string& name) const {
+    std::cout << "Item used: " << name << ".\n";
 }

@@ -9,9 +9,10 @@ int sign(int value) {
 }
 
 Enemy_controller::Enemy_controller(Robot_roster& roster, Robot_mover& mover, Ability_executor& ability_executor,
-                                   Battle_context& context, Random_generator& random_generator)
+                                   Battle_context& context, Random_generator& random_generator,
+                                   ILogger& logger, std::vector<const IEnemy_ability_policy*> policies)
     : roster(roster), mover(mover), ability_executor(ability_executor), context(context),
-      random_generator(random_generator), policies{&heal_policy, &teleport_policy} {}
+      random_generator(random_generator), logger(logger), policies(std::move(policies)) {}
 
 std::vector<Coordinates> Enemy_controller::build_candidates(const Coordinates& from, const Coordinates& player_pos) {
     int dx = player_pos.x - from.x;
@@ -47,14 +48,17 @@ bool Enemy_controller::is_occupied_by_enemy(const Coordinates& cell) const {
 
 void Enemy_controller::use_abilities(Robot& enemy, const Robot& player) {
     for (const IEnemy_ability_policy* policy : policies) {
-        if (enemy.get_ability_book().find(policy->get_kind()) == nullptr) {
+        if (enemy.get_ability_book().find(policy->get_ability()) == nullptr) {
             continue;
         }
         while (policy->wants_to_use(enemy, player, context)) {
             std::optional<Coordinates> target = policy->choose_target(enemy, player, context);
-            if (ability_executor.execute(enemy, policy->get_kind(), target) != Ability_result::success) {
+            Coordinates where = enemy.get_position();
+            if (ability_executor.execute(enemy, policy->get_ability(), target) != Ability_result::success) {
                 break;
             }
+            logger.log(Log_level::game_info, "Enemy at " + position_text(where) + " used " + policy->get_ability().get_name()
+                                                 + (target.has_value() ? " on " + position_text(*target) : std::string()));
         }
     }
 }
@@ -65,8 +69,14 @@ void Enemy_controller::act_on_board(Robot& enemy, const Robot& player) {
         if (is_occupied_by_enemy(cell)) {
             continue;
         }
+        Coordinates from = enemy.get_position();
         Move_result result = mover.try_move(enemy, cell);
-        if (result == Move_result::moved || result == Move_result::interacted) {
+        if (result == Move_result::moved) {
+            logger.log(Log_level::game_info, "Enemy moved from " + position_text(from) + " to " + position_text(cell));
+            break;
+        }
+        if (result == Move_result::interacted) {
+            logger.log(Log_level::game_info, "Enemy at " + position_text(from) + " attacked the player");
             break;
         }
     }

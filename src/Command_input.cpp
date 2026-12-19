@@ -2,7 +2,7 @@
 #include <iostream>
 #include <sstream>
 
-Command_input::Command_input() : input_closed(false) {}
+Command_input::Command_input(Key_bindings bindings) : bindings(std::move(bindings)), input_closed(false) {}
 
 bool Command_input::read_line(std::string& line) {
     if (input_closed) {
@@ -15,12 +15,26 @@ bool Command_input::read_line(std::string& line) {
     return true;
 }
 
-bool Command_input::is_input_closed() const {
+bool Command_input::is_closed() const {
     return input_closed;
 }
 
-Command Command_input::get_command() {
-    std::cout << "Enter move (W=Up, S=Down, A=Left, D=Right), E=Ability, I=Item, M=Display mode, X=End turn, Q=Quit: ";
+std::string Command_input::build_prompt() const {
+    std::string prompt = "Command: ";
+    prompt += std::string("move ") + bindings.key_for(Command::move_up) + bindings.key_for(Command::move_left)
+              + bindings.key_for(Command::move_down) + bindings.key_for(Command::move_right);
+    prompt += std::string(", ability ") + bindings.key_for(Command::use_ability);
+    prompt += std::string(", item ") + bindings.key_for(Command::use_item);
+    prompt += std::string(", mode ") + bindings.key_for(Command::switch_mode);
+    prompt += std::string(", end turn ") + bindings.key_for(Command::end_turn);
+    prompt += std::string(", save ") + bindings.key_for(Command::save);
+    prompt += std::string(", load ") + bindings.key_for(Command::load);
+    prompt += std::string(", menu ") + bindings.key_for(Command::menu);
+    return prompt + ": ";
+}
+
+Command Command_input::next_command() {
+    std::cout << build_prompt();
 
     std::string line;
     while (true) {
@@ -31,22 +45,11 @@ Command Command_input::get_command() {
         if (position == std::string::npos) {
             continue;
         }
-
-        char input = line[position];
-        if (input == 'W' || input == 'w') return Command::move_up;
-        if (input == 'S' || input == 's') return Command::move_down;
-        if (input == 'A' || input == 'a') return Command::move_left;
-        if (input == 'D' || input == 'd') return Command::move_right;
-        if (input == 'E' || input == 'e') return Command::use_ability;
-        if (input == 'I' || input == 'i') return Command::use_item;
-        if (input == 'M' || input == 'm') return Command::switch_mode;
-        if (input == 'X' || input == 'x') return Command::end_turn;
-        if (input == 'Q' || input == 'q') return Command::quit;
-        return Command::invalid;
+        return bindings.command_for(line[position]);
     }
 }
 
-std::optional<Coordinates> Command_input::read_target() {
+std::optional<Coordinates> Command_input::next_target() {
     std::cout << "Enter target as \"x y\": ";
 
     std::string line;
@@ -63,7 +66,7 @@ std::optional<Coordinates> Command_input::read_target() {
     return target;
 }
 
-std::optional<int> Command_input::read_menu_choice(int max_choice) {
+std::optional<int> Command_input::next_choice(int max_choice) {
     std::cout << "Choose number (1-" << max_choice << "): ";
 
     std::string line;

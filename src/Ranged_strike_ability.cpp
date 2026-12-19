@@ -2,14 +2,19 @@
 #include "Battle_context.h"
 #include "Robot.h"
 
-Ranged_strike_ability::Ranged_strike_ability() : upgrades(0) {}
+Ranged_strike_ability::Ranged_strike_ability(const IStatus& burning_status)
+    : burning_status(burning_status), upgrades(0) {}
 
 IAbility* Ranged_strike_ability::clone() const {
     return new Ranged_strike_ability(*this);
 }
 
-Ability_kind Ranged_strike_ability::get_kind() const {
-    return Ability_kind::ranged_strike;
+std::string Ranged_strike_ability::get_name() const {
+    return "Ranged strike";
+}
+
+std::string Ranged_strike_ability::get_upgrade_hint() const {
+    return "more damage";
 }
 
 int Ranged_strike_ability::get_energy_cost() const {
@@ -45,7 +50,19 @@ Ability_result Ranged_strike_ability::apply(Robot& user, Battle_context& context
 
     user.deal_damage_to(*victim, base_damage + upgrades * damage_per_upgrade);
     if (victim->is_alive()) {
-        victim->add_status(Status_kind::burning, burning_turns);
+        victim->add_status(burning_status, burning_turns);
     }
     return Ability_result::success;
+}
+
+int Ranged_strike_ability::get_level() const {
+    return upgrades;
+}
+
+bool Ranged_strike_ability::set_level(int level) {
+    if (level < 0 || level > max_upgrades) {
+        return false;
+    }
+    upgrades = level;
+    return true;
 }
