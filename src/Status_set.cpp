@@ -36,12 +36,26 @@ void Status_set::apply(const IStatus& status, int amount, Robot& robot) {
     entries.push_back(incoming);
 }
 
+void Status_set::restore(const IStatus& status, int amount) {
+    if (amount > 0) {
+        entries.push_back(Status_entry{&status, amount});
+    }
+}
+
+void Status_set::clear() {
+    if (loop_depth == 0) {
+        entries.clear();
+    }
+}
+
+const std::vector<Status_entry>& Status_set::get_entries() const {
+    return entries;
+}
+
 void Status_set::dispatch(Status_event& event) {
     ++loop_depth;
     for (std::size_t i = 0; i < entries.size(); ++i) {
-        if (entries[i].amount > 0) {
-            entries[i].status->act(event, entries[i].amount);
-        }
+        entries[i].status->act(event, entries[i].amount);
     }
     --loop_depth;
     remove_expired();

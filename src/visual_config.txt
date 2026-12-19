@@ -1,0 +1,39 @@
+mode Standard
+wall # default
+floor . default
+rough ~ default
+player P default
+enemy E default
+status_cell default
+
+mode Enemy highlight
+wall # default
+floor . default
+rough ~ default
+player P default
+enemy E bright_red
+status_cell default
+
+mode Impassable cell highlight
+wall # bright_yellow
+floor . default
+rough ~ default
+player P default
+enemy E default
+status_cell default
+
+mode Status cell highlight
+wall # default
+floor . default
+rough ~ default
+player P default
+enemy E default
+status_cell magenta
+
+mode Custom symbols
+wall @ gray
+floor , green
+rough = yellow
+player Y bright_cyan
+enemy X red
+status_cell bright_green

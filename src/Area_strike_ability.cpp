@@ -55,3 +55,15 @@ Ability_result Area_strike_ability::apply(Robot& user, Battle_context& context, 
     }
     return Ability_result::success;
 }
+
+int Area_strike_ability::get_level() const {
+    return radius - base_radius;
+}
+
+bool Area_strike_ability::set_level(int level) {
+    if (level < 0 || level > max_radius - base_radius) {
+        return false;
+    }
+    radius = base_radius + level;
+    return true;
+}

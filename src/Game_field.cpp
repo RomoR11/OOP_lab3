@@ -1,57 +1,40 @@
 #include "Game_field.h"
 
-Game_field::Game_field(int width, int height, Cell_status_generator& status_generator)
-    : width(width), height(height) {
+Game_field::Game_field() : width(0), height(0) {
+    std::vector<int> passability(min_size * min_size, 1);
+    for (int y = 0; y < min_size; ++y) {
+        for (int x = 0; x < min_size; ++x) {
+            if (x == 0 || y == 0 || x == min_size - 1 || y == min_size - 1) {
+                passability[y * min_size + x] = 0;
+            }
+        }
+    }
+    load(min_size, min_size, passability);
+}
 
-    if (width < 5 || width > 50 || height < 5 || height > 50) {
+void Game_field::load(int new_width, int new_height, const std::vector<int>& passability) {
+    if (new_width < min_size || new_width > max_size || new_height < min_size || new_height > max_size) {
         throw std::invalid_argument("Field size must be between 5 and 50");
     }
-
-    grid.assign(height, std::vector<Cell>(width));
-    place_cells();
-    place_statuses(status_generator);
-}
-
-bool Game_field::is_interior(const Coordinates& coords) const {
-    return coords.x > 0 && coords.x < width - 1 && coords.y > 0 && coords.y < height - 1;
-}
-
-void Game_field::place_interior_cell(const Coordinates& coords, int passability_level) {
-    if (is_interior(coords)) {
-        grid[coords.y][coords.x] = Cell(passability_level);
+    if (passability.size() != static_cast<std::size_t>(new_width) * static_cast<std::size_t>(new_height)) {
+        throw std::invalid_argument("Passability data does not match the field size");
     }
-}
-
-void Game_field::place_cells() {
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            bool is_border = x == 0 || x == width - 1 || y == 0 || y == height - 1;
-            grid[y][x] = Cell(is_border ? 0 : 1);
+    for (int level : passability) {
+        if (level < 0 || level > 2) {
+            throw std::invalid_argument("Passability level must be 0, 1 or 2");
         }
     }
 
-    const Coordinates walls[] = {{3, 3}, {4, 3}, {6, 6}, {7, 6}};
-    const Coordinates rough_cells[] = {{2, 1}, {2, 5}, {4, 7}, {7, 4}};
-
-    for (const Coordinates& coords : walls) {
-        place_interior_cell(coords, 0);
-    }
-    for (const Coordinates& coords : rough_cells) {
-        place_interior_cell(coords, 2);
-    }
-}
-
-void Game_field::place_statuses(Cell_status_generator& status_generator) {
-    for (std::vector<Cell>& row : grid) {
-        for (Cell& cell : row) {
-            if (!cell.is_passable()) {
-                continue;
-            }
-            for (const Cell_status& status : status_generator.generate()) {
-                cell.add_status(status);
-            }
+    std::vector<std::vector<Cell>> new_grid(new_height, std::vector<Cell>(new_width));
+    for (int y = 0; y < new_height; ++y) {
+        for (int x = 0; x < new_width; ++x) {
+            new_grid[y][x] = Cell(passability[y * new_width + x]);
         }
     }
+
+    grid = std::move(new_grid);
+    width = new_width;
+    height = new_height;
 }
 
 int Game_field::get_width() const { return width; }

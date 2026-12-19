@@ -1,77 +1,95 @@
 #pragma once
-#include "Ability_executor.h"
-#include "Area_strike_ability.h"
-#include "Heal_ability.h"
-#include "Heal_on_damage_policy.h"
-#include "IAbility.h"
-#include "IEnemy_ability_policy.h"
-#include "Ranged_strike_ability.h"
-#include "Teleport_ability.h"
-#include "Teleport_closer_policy.h"
-#include "Ability_selection_controller.h"
-#include "Battle_context.h"
-#include "Cell_effect_applier.h"
-#include "Cell_status_generator.h"
-#include "Command_input.h"
-#include "Enemy_controller.h"
-#include "Game_field.h"
-#include "Game_outcome.h"
-#include "Game_renderer.h"
-#include "Item_factory.h"
-#include "Player_controller.h"
-#include "Random_generator.h"
-#include "Robot_factory.h"
-#include "Robot_mover.h"
-#include "Robot_roster.h"
-#include "Attack_boost_status.h"
-#include "Burning_status.h"
-#include "Cell_status.h"
-#include "Item_pickup_status.h"
-#include "Overload_status.h"
-#include "Shield_status.h"
-#include "Slow_status.h"
-#include <vector>
+#include "Game_core.h"
+#include "Game_rules.h"
+#include "ICommand_source.h"
+#include "IGame_view.h"
+#include "ILogger.h"
+#include "ISave_system.h"
+#include <string>
+#include <utility>
 
+enum class Game_result {
+    victory,
+    defeat,
+    to_menu,
+    quit
+};
+
+template <class Level_strategy>
 class Game {
 private:
-    Random_generator random_generator;
-    Slow_status slow_status;
-    Overload_status overload_status;
-    Burning_status burning_status;
-    Shield_status shield_status;
-    Attack_boost_status attack_boost_status;
-    Item_factory item_factory;
-    Item_pickup_status item_pickup_status;
-    Cell_status_generator cell_status_generator;
-    Game_field field;
-    Area_strike_ability area_strike_ability;
-    Ranged_strike_ability ranged_strike_ability;
-    Heal_ability heal_ability;
-    Teleport_ability teleport_ability;
-    std::vector<const IAbility*> player_abilities;
-    std::vector<const IAbility*> enemy_abilities;
-    Heal_on_damage_policy heal_policy;
-    Teleport_closer_policy teleport_policy;
-    Robot_factory robot_factory;
-    Robot_roster roster;
-    Cell_effect_applier cell_effect_applier;
-    Battle_context battle_context;
-    Robot_mover mover;
-    Ability_executor ability_executor;
-    Game_renderer renderer;
-    Command_input command_input;
-    Player_controller player_controller;
-    Enemy_controller enemy_controller;
-    Ability_selection_controller selection_controller;
-    bool is_game_over;
+    Level_strategy strategy;
+    IGame_view& view;
+    ILogger& logger;
+    Game_core core;
 
-    std::vector<Cell_status> build_cell_status_pool() const;
-    void end_of_turn_restore();
-    void grant_rewards();
-    void update_outcome();
-    Game_outcome get_outcome() const;
+    bool start_level(int index) {
+        std::string error;
+        if (!strategy.has_level(index)) {
+            error = "there is no such level";
+        } else {
+            Level_data data = strategy.make_level(index, core.get_random_generator(), core.get_status_catalog());
+            if (core.start_level(data, index, error)) {
+                return true;
+            }
+        }
+        view.show_text("Cannot start level " + std::to_string(index + 1) + ": " + error);
+        logger.log(Log_level::program_error, "Cannot start level " + std::to_string(index + 1) + ": " + error);
+        return false;
+    }
+
+    Game_result run_levels() {
+        while (true) {
+            Level_result result = core.play_level();
+            switch (result) {
+                case Level_result::loaded:
+                    continue;
+                case Level_result::quit:
+                    return Game_result::quit;
+                case Level_result::to_menu:
+                    return Game_result::to_menu;
+                case Level_result::defeat:
+                    return Game_result::defeat;
+                case Level_result::victory: {
+                    int next = core.get_level_index() + 1;
+                    if (!strategy.has_level(next)) {
+                        view.show_outcome(Game_outcome::victory);
+                        logger.log(Log_level::game_info, "All levels were completed, the game is won");
+                        return Game_result::victory;
+                    }
+                    view.show_text("Level " + std::to_string(next) + " complete! Starting level " + std::to_string(next + 1) + "...");
+                    if (!start_level(next)) {
+                        return Game_result::to_menu;
+                    }
+                    break;
+                }
+            }
+        }
+    }
 
 public:
-    Game();
-    void run();
+    Game(Level_strategy strategy, ICommand_source& input, IGame_view& view, ILogger& logger, ISave_system& save_system)
+        : strategy(std::move(strategy)), view(view), logger(logger),
+          core(input, view, logger, save_system, this->strategy.id()) {}
+
+    Game_result play_new(Difficulty difficulty) {
+        core.start_new_game(difficulty);
+        view.show_text("Starting game...");
+        for (const std::string& modifier : describe_modifiers(core.get_rules())) {
+            view.show_text("Modifier: " + modifier);
+        }
+        core.choose_initial_ability();
+        if (!start_level(0)) {
+            return Game_result::to_menu;
+        }
+        return run_levels();
+    }
+
+    bool load(std::string& error) {
+        return core.load_game(error);
+    }
+
+    Game_result resume() {
+        return run_levels();
+    }
 };

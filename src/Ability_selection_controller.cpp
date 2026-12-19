@@ -2,16 +2,17 @@
 #include "Reward_option.h"
 #include <optional>
 
-Ability_selection_controller::Ability_selection_controller(const std::vector<const IAbility*>& abilities, Command_input& command_input, Game_renderer& renderer)
-    : abilities(abilities), command_input(command_input), renderer(renderer) {}
+Ability_selection_controller::Ability_selection_controller(const std::vector<const IAbility*>& abilities, ICommand_source& command_input,
+                                                           IGame_view& renderer, const Game_rules& rules)
+    : abilities(abilities), command_input(command_input), renderer(renderer), rules(rules) {}
 
 int Ability_selection_controller::read_choice(int option_count) {
     while (true) {
-        std::optional<int> choice = command_input.read_menu_choice(option_count);
+        std::optional<int> choice = command_input.next_choice(option_count);
         if (choice.has_value()) {
             return *choice;
         }
-        if (command_input.is_input_closed()) {
+        if (command_input.is_closed()) {
             return 1;
         }
         renderer.show_invalid_input();
@@ -37,7 +38,7 @@ void Ability_selection_controller::run_reward_menu(Robot& player) {
         }
     }
     for (const IAbility* owned : book.get_all()) {
-        if (owned->can_upgrade()) {
+        if (!rules.no_ability_upgrades && owned->can_upgrade()) {
             options.push_back(Reward_option{Reward_type::upgrade, owned});
         }
     }

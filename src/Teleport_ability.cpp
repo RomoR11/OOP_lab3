@@ -50,3 +50,15 @@ Ability_result Teleport_ability::apply(Robot& user, Battle_context& context, con
     context.enter_cell(user);
     return Ability_result::success;
 }
+
+int Teleport_ability::get_level() const {
+    return upgrades;
+}
+
+bool Teleport_ability::set_level(int level) {
+    if (level < 0 || level > max_upgrades) {
+        return false;
+    }
+    upgrades = level;
+    return true;
+}

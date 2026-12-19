@@ -5,5 +5,6 @@ enum class Ability_result {
     not_learned,
     not_enough_energy,
     overloaded,
-    invalid_target
+    invalid_target,
+    turn_limit
 };

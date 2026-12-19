@@ -23,5 +23,8 @@ public:
     Status_set& operator=(const Status_set&) = delete;
 
     void apply(const IStatus& status, int amount, Robot& robot);
+    void restore(const IStatus& status, int amount);
     void dispatch(Status_event& event);
+    void clear();
+    const std::vector<Status_entry>& get_entries() const;
 };

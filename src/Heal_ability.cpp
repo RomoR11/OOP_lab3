@@ -41,3 +41,15 @@ Ability_result Heal_ability::apply(Robot& user, Battle_context&, const std::opti
     }
     return Ability_result::success;
 }
+
+int Heal_ability::get_level() const {
+    return upgrades;
+}
+
+bool Heal_ability::set_level(int level) {
+    if (level < 0 || level > max_upgrades) {
+        return false;
+    }
+    upgrades = level;
+    return true;
+}

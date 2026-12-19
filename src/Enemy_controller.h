@@ -1,5 +1,6 @@
 #pragma once
 #include "Ability_executor.h"
+#include "ILogger.h"
 #include "Battle_context.h"
 #include "Coordinates.h"
 #include "IEnemy_ability_policy.h"
@@ -16,6 +17,7 @@ private:
     Ability_executor& ability_executor;
     Battle_context& context;
     Random_generator& random_generator;
+    ILogger& logger;
     std::vector<const IEnemy_ability_policy*> policies;
 
     std::vector<Coordinates> build_candidates(const Coordinates& from, const Coordinates& player_pos);
@@ -26,6 +28,6 @@ private:
 public:
     Enemy_controller(Robot_roster& roster, Robot_mover& mover, Ability_executor& ability_executor,
                      Battle_context& context, Random_generator& random_generator,
-                     std::vector<const IEnemy_ability_policy*> policies);
+                     ILogger& logger, std::vector<const IEnemy_ability_policy*> policies);
     void execute_turn();
 };

@@ -38,3 +38,12 @@ IItem* Item_factory::create_random(Random_generator& random_generator) const {
     int index = random_generator.get_int(0, static_cast<int>(prototypes.size()) - 1);
     return prototypes[index]->clone();
 }
+
+IItem* Item_factory::create_by_name(const std::string& name) const {
+    for (const IItem* prototype : prototypes) {
+        if (prototype->get_name() == name) {
+            return prototype->clone();
+        }
+    }
+    return nullptr;
+}

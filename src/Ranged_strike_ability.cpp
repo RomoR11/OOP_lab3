@@ -54,3 +54,15 @@ Ability_result Ranged_strike_ability::apply(Robot& user, Battle_context& context
     }
     return Ability_result::success;
 }
+
+int Ranged_strike_ability::get_level() const {
+    return upgrades;
+}
+
+bool Ranged_strike_ability::set_level(int level) {
+    if (level < 0 || level > max_upgrades) {
+        return false;
+    }
+    upgrades = level;
+    return true;
+}

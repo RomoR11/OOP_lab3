@@ -23,5 +23,7 @@ public:
     bool requires_target() const override;
     bool can_upgrade() const override;
     void upgrade() override;
+    int get_level() const override;
+    bool set_level(int level) override;
     Ability_result apply(Robot& user, Battle_context& context, const std::optional<Coordinates>& target) override;
 };

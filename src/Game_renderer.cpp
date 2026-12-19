@@ -31,17 +31,7 @@ std::string paint(Color color, const std::string& text) {
 
 }
 
-Game_renderer::Game_renderer()
-    : modes{&plain_mode, &classic_mode, &contrast_mode, &colorblind_mode}, current_mode(0) {}
-
-void Game_renderer::switch_mode() {
-    current_mode = (current_mode + 1) % mode_count;
-    std::cout << "Display mode: " << modes[current_mode]->get_name() << "\n";
-}
-
-void Game_renderer::render(const Game_field& field, const Robot_roster& roster) const {
-    const IDisplay_mode& mode = *modes[current_mode];
-
+void Game_renderer::draw_field(const Game_field& field, const Robot_roster& roster, const Display_mode_style& style) const {
     std::cout << "\n--- Game Field ---\n";
     std::cout << "  ";
     for (int x = 0; x < field.get_width(); ++x) {
@@ -55,15 +45,20 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
             Coordinates current_pos{x, y};
             const Robot* robot_here = roster.find_at(current_pos);
 
+            Symbol_style cell_style;
             if (robot_here != nullptr) {
-                Robot_role role = robot_here->get_role();
-                std::cout << paint(mode.get_robot_color(role), role == Robot_role::player ? "P" : "E") << " ";
+                cell_style = style.entities[static_cast<std::size_t>(robot_here->get_role() == Robot_role::player ? Entity_kind::player : Entity_kind::enemy)];
             } else {
                 int passability = field.get_passability_level(current_pos);
-                int apply_status = field.is_apply_status(current_pos);
-                const char* symbol = passability == 0 ? "#" : (passability == 1 ? "." : "~");
-                std::cout << paint(mode.get_cell_color(passability, apply_status), symbol) << " ";
+                Entity_kind kind = passability == 0 ? Entity_kind::wall : (passability == 1 ? Entity_kind::floor : Entity_kind::rough);
+                cell_style = style.entities[static_cast<std::size_t>(kind)];
+                const Cell* cell = field.find_cell(current_pos);
+                if (passability > 0 && cell != nullptr && !cell->get_statuses().empty()
+                    && style.status_cell_color != Color::default_color) {
+                    cell_style.color = style.status_cell_color;
+                }
             }
+            std::cout << paint(cell_style.color, std::string(1, cell_style.symbol)) << " ";
         }
         std::cout << "\n";
     }
@@ -108,8 +103,15 @@ void Game_renderer::render(const Game_field& field, const Robot_roster& roster) 
     std::cout << "----------------\n";
 }
 
-void Game_renderer::show_game_start() const {
-    std::cout << "Starting Game...\n";
+void Game_renderer::show_text(const std::string& text) const {
+    std::cout << text << "\n";
+}
+
+void Game_renderer::show_menu(const std::string& title, const std::vector<std::string>& options) const {
+    std::cout << "\n" << title << "\n";
+    for (std::size_t i = 0; i < options.size(); ++i) {
+        std::cout << "  " << i + 1 << ") " << options[i] << "\n";
+    }
 }
 
 void Game_renderer::show_invalid_input() const {
@@ -219,6 +221,9 @@ void Game_renderer::show_ability_result(const IAbility& ability, Ability_result 
             return;
         case Ability_result::invalid_target:
             std::cout << "Invalid target for " << name << ".\n";
+            return;
+        case Ability_result::turn_limit:
+            std::cout << "Only one ability can be used per turn! " << name << " was not used.\n";
             return;
     }
 }

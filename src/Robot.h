@@ -10,6 +10,22 @@ enum class Robot_role {
     enemy
 };
 
+struct Robot_state {
+    int current_health;
+    int max_health;
+    int attack_power;
+    int current_energy;
+    int max_energy;
+    int current_xp;
+    int xp_to_next_rank;
+    int rank;
+    int speed;
+    int max_speed;
+    int pending_rewards;
+    int abilities_used;
+    Coordinates position;
+};
+
 class Robot {
 private:
     static constexpr int energy_regen_per_turn = 10;
@@ -30,7 +46,9 @@ private:
     Inventory inventory;
     Ability_book ability_book;
     int pending_rewards;
+    int abilities_used;
 
+    void rank_up();
     void clamp_health();
     void clamp_energy();
     void clamp_speed();
@@ -56,9 +74,14 @@ public:
     bool is_alive() const;
     bool is_movement_blocked();
     int get_pending_rewards() const;
+    int get_base_attack() const;
+    int get_abilities_used() const;
+    Robot_state get_state() const;
 
     Inventory& get_inventory();
     const Inventory& get_inventory() const;
+    Status_set& get_status_set();
+    const Status_set& get_status_set() const;
     Ability_book& get_ability_book();
     const Ability_book& get_ability_book() const;
 
@@ -68,6 +91,10 @@ public:
     void restore_energy(int amount);
     void gain_xp(int amount);
     void spend_pending_reward();
+    void note_ability_used();
+    void set_state(const Robot_state& state);
+    void promote_to_rank(int target_rank);
+    void prepare_for_next_level(const Coordinates& start, bool clear_statuses);
     void restore_speed();
     void move_to(const Coordinates& new_pos, int passability_level);
     void teleport_to(const Coordinates& new_pos);

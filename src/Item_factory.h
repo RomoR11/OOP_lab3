@@ -2,6 +2,7 @@
 #include "IItem.h"
 #include "IStatus.h"
 #include "Random_generator.h"
+#include <string>
 #include <vector>
 
 class Item_factory {
@@ -18,4 +19,5 @@ public:
     Item_factory& operator=(const Item_factory&) = delete;
 
     IItem* create_random(Random_generator& random_generator) const;
+    IItem* create_by_name(const std::string& name) const;
 };

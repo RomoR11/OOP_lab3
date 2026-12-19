@@ -1,32 +1,24 @@
 #pragma once
+#include "Command.h"
 #include "Coordinates.h"
+#include "ICommand_source.h"
+#include "Key_bindings.h"
 #include <optional>
 #include <string>
 
-enum class Command {
-    move_up,
-    move_down,
-    move_left,
-    move_right,
-    use_ability,
-    use_item,
-    switch_mode,
-    end_turn,
-    quit,
-    invalid
-};
-
-class Command_input {
+class Command_input : public ICommand_source {
 private:
+    Key_bindings bindings;
     bool input_closed;
 
     bool read_line(std::string& line);
+    std::string build_prompt() const;
 
 public:
-    Command_input();
+    explicit Command_input(Key_bindings bindings);
 
-    Command get_command();
-    std::optional<Coordinates> read_target();
-    std::optional<int> read_menu_choice(int max_choice);
-    bool is_input_closed() const;
+    Command next_command() override;
+    std::optional<Coordinates> next_target() override;
+    std::optional<int> next_choice(int max_choice) override;
+    bool is_closed() const override;
 };

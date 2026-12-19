@@ -1,5 +1,6 @@
 #include "Robot_roster.h"
 #include <cstddef>
+#include <utility>
 #include <stdexcept>
 
 Robot_roster::~Robot_roster() {
@@ -69,6 +70,26 @@ void Robot_roster::remove_dead() {
         }
     }
     robots.erase(robots.begin() + static_cast<std::ptrdiff_t>(kept), robots.end());
+}
+
+void Robot_roster::remove_enemies() {
+    std::size_t kept = 0;
+    for (std::size_t i = 0; i < robots.size(); ++i) {
+        Robot* robot = robots[i];
+        if (robot->get_role() == Robot_role::enemy) {
+            delete robot;
+        } else {
+            robots[kept++] = robot;
+        }
+    }
+    robots.erase(robots.begin() + static_cast<std::ptrdiff_t>(kept), robots.end());
+}
+
+void Robot_roster::replace_all(std::vector<Robot*> new_robots) {
+    std::swap(robots, new_robots);
+    for (Robot* robot : new_robots) {
+        delete robot;
+    }
 }
 
 const std::vector<Robot*>& Robot_roster::get_all() const {

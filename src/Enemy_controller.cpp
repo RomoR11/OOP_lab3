@@ -10,9 +10,9 @@ int sign(int value) {
 
 Enemy_controller::Enemy_controller(Robot_roster& roster, Robot_mover& mover, Ability_executor& ability_executor,
                                    Battle_context& context, Random_generator& random_generator,
-                                   std::vector<const IEnemy_ability_policy*> policies)
+                                   ILogger& logger, std::vector<const IEnemy_ability_policy*> policies)
     : roster(roster), mover(mover), ability_executor(ability_executor), context(context),
-      random_generator(random_generator), policies(std::move(policies)) {}
+      random_generator(random_generator), logger(logger), policies(std::move(policies)) {}
 
 std::vector<Coordinates> Enemy_controller::build_candidates(const Coordinates& from, const Coordinates& player_pos) {
     int dx = player_pos.x - from.x;
@@ -53,9 +53,12 @@ void Enemy_controller::use_abilities(Robot& enemy, const Robot& player) {
         }
         while (policy->wants_to_use(enemy, player, context)) {
             std::optional<Coordinates> target = policy->choose_target(enemy, player, context);
+            Coordinates where = enemy.get_position();
             if (ability_executor.execute(enemy, policy->get_ability(), target) != Ability_result::success) {
                 break;
             }
+            logger.log(Log_level::game_info, "Enemy at " + position_text(where) + " used " + policy->get_ability().get_name()
+                                                 + (target.has_value() ? " on " + position_text(*target) : std::string()));
         }
     }
 }
@@ -66,8 +69,14 @@ void Enemy_controller::act_on_board(Robot& enemy, const Robot& player) {
         if (is_occupied_by_enemy(cell)) {
             continue;
         }
+        Coordinates from = enemy.get_position();
         Move_result result = mover.try_move(enemy, cell);
-        if (result == Move_result::moved || result == Move_result::interacted) {
+        if (result == Move_result::moved) {
+            logger.log(Log_level::game_info, "Enemy moved from " + position_text(from) + " to " + position_text(cell));
+            break;
+        }
+        if (result == Move_result::interacted) {
+            logger.log(Log_level::game_info, "Enemy at " + position_text(from) + " attacked the player");
             break;
         }
     }

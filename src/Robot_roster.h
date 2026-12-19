@@ -19,5 +19,7 @@ public:
     std::vector<Robot*> find_in_radius(const Coordinates& center, int radius) const;
     int count_alive(Robot_role role) const;
     void remove_dead();
+    void remove_enemies();
+    void replace_all(std::vector<Robot*> new_robots);
     const std::vector<Robot*>& get_all() const;
 };
